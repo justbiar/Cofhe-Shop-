@@ -110,7 +110,7 @@ export default function Home() {
       const account = await program.account.coffeeAccount.fetch(pda);
 
       setIsInitialized(true);
-      const rawBytes = Buffer.from(account.balance);
+      const rawBytes = Buffer.from(account.balance as any);
       const rawString = rawBytes.toString();
 
       if (rawString.length > 0) {
@@ -260,7 +260,7 @@ export default function Home() {
       setTransferAmount("");
       setRecipientInput("");
       setIsTransferModalOpen(false);
-      fetchData(); // Kendi ekranını tazele
+      fetchData();
     } catch (error) {
       console.error("Detaylı Hata:", error);
       alert("Transfer başarısız! Alıcının cüzdan adresi doğru mu?");
@@ -290,7 +290,7 @@ export default function Home() {
         <div className="flex justify-between items-center mb-8">
           <h2 className="text-2xl font-bold">My Coffee Shop</h2>
 
-          {/* ✨ MINT TOKEN BUTTON ✨ */}
+          {/*  MINT TOKEN BUTTON  */}
           <button
             onClick={handleMint}
             disabled={loading}
