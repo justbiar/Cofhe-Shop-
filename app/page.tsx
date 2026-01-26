@@ -110,7 +110,7 @@ export default function Home() {
       const account = await program.account.coffeeAccount.fetch(pda);
 
       setIsInitialized(true);
-      const rawBytes = Buffer.from(account.balance as any);
+      const rawBytes = Buffer.from(account.balance as number[]);
       const rawString = rawBytes.toString();
 
       if (rawString.length > 0) {

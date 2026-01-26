@@ -1,7 +1,7 @@
 import { Program, AnchorProvider, setProvider } from "@coral-xyz/anchor";
 import { Connection, PublicKey } from "@solana/web3.js";
 
-console.log("🔥🔥 IDL GÜNCELLENDİ (TRANSFER EKLENDİ) 🔥🔥");
+console.log(" IDL GÜNCELLENDİ (TRANSFER EKLENDİ) ");
 
 const IDL_JSON = {
     "version": "0.1.0",
@@ -44,12 +44,12 @@ const IDL_JSON = {
             ],
             "args": [{ "name": "amount", "type": "u64" }]
         },
-        // 👇 YENİ EKLENEN TRANSFER KOMUTU 👇
+       
         {
             "name": "transfer_coffee",
             "accounts": [
                 { "name": "from_account", "isMut": true, "isSigner": false },
-                // 👇 YENİ EKLENENLER 👇
+         
                 { "name": "recipient_wallet", "isMut": false, "isSigner": false },
                 { "name": "to_account", "isMut": true, "isSigner": false },
                 { "name": "signer", "isMut": true, "isSigner": true },
