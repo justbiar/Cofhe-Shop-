@@ -1,0 +1,182 @@
+{
+  "address": "74zHmDwyinhQoyyDHjnfzuGRi5RQWRZXgHkdtGySpRsn",
+  "metadata": {
+    "name": "cofhe",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Created with Anchor"
+  },
+  "instructions": [
+    {
+      "name": "add_foam",
+      "discriminator": [
+        98,
+        115,
+        113,
+        136,
+        74,
+        170,
+        255,
+        26
+      ],
+      "accounts": [
+        {
+          "name": "coffee_account",
+          "writable": true
+        },
+        {
+          "name": "signer",
+          "signer": true
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "brew_coffee",
+      "discriminator": [
+        135,
+        250,
+        66,
+        100,
+        2,
+        199,
+        60,
+        96
+      ],
+      "accounts": [
+        {
+          "name": "coffee_account",
+          "writable": true
+        },
+        {
+          "name": "signer",
+          "signer": true
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "open_shop",
+      "discriminator": [
+        84,
+        3,
+        145,
+        60,
+        79,
+        93,
+        129,
+        157
+      ],
+      "accounts": [
+        {
+          "name": "coffee_account",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "signer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "transfer_coffee",
+      "discriminator": [
+        223,
+        47,
+        241,
+        199,
+        101,
+        123,
+        46,
+        55
+      ],
+      "accounts": [
+        {
+          "name": "sender_account",
+          "writable": true
+        },
+        {
+          "name": "receiver_account",
+          "writable": true
+        },
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "sender_account"
+          ]
+        }
+      ],
+      "args": [
+        {
+          "name": "_encrypted_amount",
+          "type": {
+            "array": [
+              "u8",
+              64
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "CoffeeAccount",
+      "discriminator": [
+        244,
+        177,
+        230,
+        202,
+        50,
+        97,
+        28,
+        226
+      ]
+    }
+  ],
+  "types": [
+    {
+      "name": "CoffeeAccount",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "public_balance",
+            "type": "u64"
+          },
+          {
+            "name": "encrypted_balance",
+            "type": {
+              "array": [
+                "u8",
+                64
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
