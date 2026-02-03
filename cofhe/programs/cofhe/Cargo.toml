@@ -1,7 +1,7 @@
 [package]
 name = "cofhe"
 version = "0.1.0"
-description = "Created with Anchor"
+description = "Confidential Coffee Token - FHE powered by Inco Lightning"
 edition = "2021"
 
 [lib]
@@ -17,7 +17,16 @@ default = []
 idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
 
 [dependencies]
-anchor-lang = { version = "0.30.1", features = ["init-if-needed"] }
-anchor-spl = "0.30.1"
+anchor-lang = { version = "0.31.1", features = ["init-if-needed"] }
+anchor-spl = "0.31.1"
 
-inco-lightning = { version = "0.1.4", features = ["cpi"] }
+# Inco Lightning SDK - matching lightning-rod-solana
+inco-lightning = { version = "0.1.2", features = ["cpi"] }
+
+[patch.crates-io]
+# Pin blake3 and constant_time_eq to older releases that do not require the
+# unstable `edition2024` Cargo feature. This helps SBF builds when the
+# bundled cargo in the SBF toolchain is older and doesn't support edition2024.
+# These pins are conservative; if build still fails, we can adjust versions.
+blake3 = "=1.7.0"
+constant_time_eq = "=0.3.5"
