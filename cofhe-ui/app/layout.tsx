@@ -4,6 +4,11 @@ import AppWalletProvider from "./components/AppWalletProvider";
 export const metadata = {
   title: "Cofhe Shop",
   description: "Confidential Token Shop",
+  icons: {
+    icon: "/favicon.png",
+    shortcut: "/favicon.png",
+    apple: "/apple-touch-icon.png",
+  },
 };
 
 export default function RootLayout({

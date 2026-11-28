@@ -9,7 +9,7 @@ import { PhantomWalletAdapter, SolflareWalletAdapter } from "@solana/wallet-adap
 import "@solana/wallet-adapter-react-ui/styles.css";
 
 export default function AppWalletProvider({ children }: { children: React.ReactNode }) {
-    // ✅ Devnet'e bağlanıyoruz
+    // Devnet'e bağlanıyoruz
     const endpoint = "https://api.devnet.solana.com";
     const wallets = useMemo(() => [new PhantomWalletAdapter(), new SolflareWalletAdapter()], []);
 

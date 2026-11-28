@@ -7,7 +7,10 @@ import { getAssociatedTokenAddress, TOKEN_PROGRAM_ID, createBurnInstruction, cre
 import dynamic from "next/dynamic";
 import { Buffer } from 'buffer';
 
-const DEVNET_CONNECTION = new Connection("https://api.devnet.solana.com", {
+// Use Helius RPC from env or fallback to public devnet
+const RPC_URL = process.env.NEXT_PUBLIC_RPC_URL || "https://api.devnet.solana.com";
+
+const DEVNET_CONNECTION = new Connection(RPC_URL, {
   commitment: "confirmed",
   confirmTransactionInitialTimeout: 120000,
 });
@@ -299,14 +302,219 @@ const RetroModal = ({
   );
 };
 
+// Intro/Onboarding Screen Component
+const IntroScreen = ({ onEnter, lang, onChangeLang }: { onEnter: () => void; lang: 'en' | 'tr' | 'zh'; onChangeLang: (l: 'en'|'tr'|'zh') => void }) => {
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const [introGifError, setIntroGifError] = useState(false);
+  const [introMedia, setIntroMedia] = useState<null | { type: 'video' | 'img'; src: string }>(null);
+
+  // Ensure we gracefully fall back if the GIF is missing in /public
+  useEffect(() => {
+    let cancelled = false;
+    // Prefer transparent formats if present; fallback to GIF.
+    const candidates: { type: 'video' | 'img'; src: string }[] = [
+      { type: 'video', src: '/coffee.webm' },
+      { type: 'img', src: '/coffee.apng' },
+      { type: 'img', src: '/coffee.webp' },
+      { type: 'img', src: '/coffee.gif' },
+    ];
+
+    (async () => {
+      for (const c of candidates) {
+        try {
+          const res = await fetch(c.src, { method: 'HEAD' });
+          if (res.ok) {
+            if (!cancelled) setIntroMedia(c);
+            return;
+          }
+        } catch {}
+      }
+      if (!cancelled) setIntroGifError(true);
+    })();
+
+    return () => { cancelled = true; };
+  }, []);
+
+  const t = {
+    en: [
+      { icon: '☕', title: 'You’re at a coffee shop…', text: 'You pay with a blockchain card. People around can see your wallet address, balance, and history.', highlight: 'Would you use a card that exposes your entire financial life?' },
+      { icon: '🙅', title: 'Of course you wouldn’t.', text: 'Everyday payments demand confidentiality.', highlight: 'Privacy isn’t a luxury — it’s a requirement.' },
+      { icon: '🔐', title: 'ZK ≠ private amounts', text: 'ZK often hides identity. Your amounts, balances, and timing can still be analyzed.', highlight: 'Merchants and observers can profile your behavior.' },
+      { icon: '🧠', title: 'FHE: compute on encrypted data', text: 'Amounts and balances stay encrypted while operations happen on-chain.', highlight: 'Bank‑grade confidentiality, on a public ledger.' },
+      { icon: '🏥', title: 'Real use cases', text: 'Payroll, donations, healthcare, AI, public services — need private computation.', highlight: 'Share outcomes, not raw data.' },
+      { icon: '✨', title: 'Cofhe Shop on Solana', text: 'Brew, shield, transfer — your amounts remain confidential with Inco.', highlight: 'Pay privately. Enjoy your coffee.' },
+    ],
+    tr: [
+      { icon: '☕', title: 'Bir kahve dükkânındasın…', text: 'Blokzincir kartıyla ödüyorsun. Etraftakiler cüzdan adresini, bakiyeni ve geçmişini görebiliyor.', highlight: 'Tüm finansal hayatını ifşa eden bir kartı kullanır mıydın?' },
+      { icon: '🙅', title: 'Tabii ki kullanmazdın.', text: 'Günlük ödemelerde gizlilik şarttır.', highlight: 'Mahremiyet lüks değil — gerekliliktir.' },
+      { icon: '🔐', title: 'ZK ≠ gizli tutar', text: 'ZK çoğunlukla kimliği gizler. Tutarlar, bakiyeler, zamanlama hâlâ analiz edilebilir.', highlight: 'İşletmeler ve gözlemciler davranışını profilleyebilir.' },
+      { icon: '🧠', title: 'FHE: şifreli veride işlem', text: 'Tutar ve bakiye şifreli kalır; işlemler zincir üzerinde yapılır.', highlight: 'Açık defterde bankacılık seviyesinde gizlilik.' },
+      { icon: '🏥', title: 'Gerçek kullanım alanları', text: 'Maaş, bağış, sağlık verisi, yapay zeka, kamu hizmetleri — özel hesaplama ister.', highlight: 'Sonuçları paylaş, ham veriyi değil.' },
+      { icon: '✨', title: 'Cofhe Shop (Solana)', text: 'Demle, shield et, transfer et — tutarların Inco ile gizli kalır.', highlight: 'Gizli öde. Kahveni keyifle iç.' },
+    ],
+    zh: [
+      { icon: '☕', title: '你在咖啡店…', text: '用区块链卡支付。周围的人能看到你的地址、余额和历史。', highlight: '你会使用一张暴露全部财务信息的卡吗？' },
+      { icon: '🙅', title: '当然不会。', text: '日常支付需要保密。', highlight: '隐私不是奢侈品，而是必需品。' },
+      { icon: '🔐', title: 'ZK ≠ 金额保密', text: 'ZK 多隐藏身份；金额、余额、时间仍可被分析。', highlight: '商家和观察者可以对你的行为建模。' },
+      { icon: '🧠', title: 'FHE：在加密数据上计算', text: '金额和余额保持加密，链上完成运算。', highlight: '在公开账本上实现银行级保密。' },
+      { icon: '🏥', title: '真实场景', text: '工资、捐赠、医疗、AI、公共服务 —— 需要私密计算。', highlight: '共享结果，不暴露原始数据。' },
+      { icon: '✨', title: 'Cofhe Shop（Solana）', text: '冲泡、盾化、转账 —— 金额在 Inco 下保持保密。', highlight: '私密支付，享受咖啡。' },
+    ],
+  } as const;
+
+  const slides = t[lang];
+
+  const nextSlide = () => {
+    if (currentSlide < slides.length - 1) {
+      setCurrentSlide(currentSlide + 1);
+    }
+  };
+
+  const prevSlide = () => {
+    if (currentSlide > 0) {
+      setCurrentSlide(currentSlide - 1);
+    }
+  };
+
+  const isLastSlide = currentSlide === slides.length - 1;
+
+  return (
+    <div className="fixed inset-0 bg-[#1a1a1a] z-[100] flex flex-col items-center justify-center p-6">
+      <style jsx global>{`
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap');
+      `}</style>
+      
+      {/* Progress dots */}
+      {/* Progress dots */}
+      <div className="absolute top-8 left-8 flex gap-2">
+        {slides.map((_, idx) => (
+          <div
+            key={idx}
+            className={`w-3 h-3 border-2 border-white transition-all ${
+              idx === currentSlide ? "bg-white" : "bg-transparent"
+            } ${idx < currentSlide ? "bg-gray-500" : ""}`}
+          />
+        ))}
+      </div>
+
+      {/* Language selector */}
+      <div className="absolute top-6 right-6">
+        <select
+          value={lang}
+          onChange={(e) => onChangeLang(e.target.value as 'en'|'tr'|'zh')}
+          className="px-3 py-2 bg-white text-black border-2 border-black font-['Press_Start_2P'] text-[10px] shadow-[4px_4px_0px_0px_#000]"
+        >
+          <option value="en">English</option>
+          <option value="tr">Türkçe</option>
+          <option value="zh">中文</option>
+        </select>
+      </div>
+
+      {/* Card */}
+      <div className="w-full max-w-lg bg-[#2c2c2c] border-4 border-black shadow-[8px_8px_0px_0px_#000] p-8 text-center">
+        <div className="mb-6 flex justify-center">
+          {currentSlide === 0 ? (
+            introMedia ? (
+              introMedia.type === 'video' ? (
+                <video
+                  src={introMedia.src}
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  className="w-48 h-48"
+                  style={{ filter: 'contrast(110%) saturate(110%)' as any }}
+                  onError={() => setIntroGifError(true)}
+                />
+              ) : (
+                <img
+                  src={introMedia.src}
+                  alt=""
+                  className="w-48 h-48 object-contain"
+                  style={{ imageRendering: 'pixelated' as any }}
+                  onError={() => setIntroGifError(true)}
+                />
+              )
+            ) : introGifError ? (
+              <div className="text-6xl">{slides[0].icon}</div>
+            ) : (
+              <img
+                src="/coffee.gif"
+                alt=""
+                className="w-48 h-48 object-contain"
+                style={{ imageRendering: 'pixelated' as any }}
+                onError={() => setIntroGifError(true)}
+              />
+            )
+          ) : (
+            <div className="text-6xl">{slides[currentSlide].icon}</div>
+          )}
+        </div>
+        <h2 className="font-['Press_Start_2P'] text-white text-sm leading-relaxed mb-4">
+          {slides[currentSlide].title}
+        </h2>
+        <p className="font-['VT323'] text-gray-300 text-2xl mb-4">
+          {slides[currentSlide].text}
+        </p>
+        <div className="bg-black/50 border-2 border-dashed border-gray-500 p-3">
+          <p className="font-['VT323'] text-yellow-400 text-xl">
+            {slides[currentSlide].highlight}
+          </p>
+        </div>
+      </div>
+
+      {/* Navigation */}
+      <div className="mt-8 flex gap-4">
+        {currentSlide > 0 && (
+          <button
+            onClick={prevSlide}
+            className="px-6 py-3 bg-gray-700 text-white border-2 border-black font-['Press_Start_2P'] text-[10px] hover:bg-gray-600 active:translate-y-1 shadow-[4px_4px_0px_0px_#000] active:shadow-none"
+          >
+            ← BACK
+          </button>
+        )}
+        
+        {isLastSlide ? (
+          <button
+            onClick={onEnter}
+            className="px-8 py-3 bg-white text-black border-2 border-black font-['Press_Start_2P'] text-[10px] hover:bg-gray-200 active:translate-y-1 shadow-[4px_4px_0px_0px_#000] active:shadow-none animate-pulse"
+          >
+            ☕ {lang === 'en' ? 'ENTER SHOP' : lang === 'tr' ? 'DÜKKANA GİR' : '进入商店'}
+          </button>
+        ) : (
+          <button
+            onClick={nextSlide}
+            className="px-6 py-3 bg-white text-black border-2 border-black font-['Press_Start_2P'] text-[10px] hover:bg-gray-200 active:translate-y-1 shadow-[4px_4px_0px_0px_#000] active:shadow-none"
+          >
+            {lang === 'en' ? 'NEXT →' : lang === 'tr' ? 'İLERİ →' : '下一步 →'}
+          </button>
+        )}
+      </div>
+
+      {/* Skip button */}
+      {!isLastSlide && (
+        <button
+          onClick={onEnter}
+          className="mt-6 text-gray-500 font-['VT323'] text-lg hover:text-white transition-colors"
+        >
+          {lang === 'en' ? 'Skip intro →' : lang === 'tr' ? 'Introyu geç →' : '跳过介绍 →'}
+        </button>
+      )}
+    </div>
+  );
+};
+
 export default function Home() {
   const wallet = useAnchorWallet();
   const { publicKey, sendTransaction, signMessage: signMsg } = useWallet();
 
+  const [showIntro, setShowIntro] = useState(true);
+  const [lang, setLang] = useState<'en'|'tr'|'zh'>('en');
   const [publicBalance, setPublicBalance] = useState<number>(0);
   const [encryptedDisplay, setEncryptedDisplay] = useState<string>("******");
   const [realBalance, setRealBalance] = useState<string>("0");
   const [decryptedBalance, setDecryptedBalance] = useState<string | null>(null);
+  const [confidentialAmount, setConfidentialAmount] = useState<string | null>(null);
   const [isDecrypting, setIsDecrypting] = useState(false);
   const [loading, setLoading] = useState(false);
   const [showDecrypted, setShowDecrypted] = useState(false);
@@ -518,9 +726,11 @@ export default function Home() {
           const balanceBigInt = BigInt(balanceStr);
           const decimals = BigInt(10) ** BigInt(9);
           const actualBalance = balanceBigInt / decimals;
-          setDecryptedBalance("Decrypted: " + actualBalance + " COFFEE");
-          alert("Balance Decrypted: " + actualBalance + " COFFEE");
+          setConfidentialAmount(actualBalance + " COFFEE");
+          setDecryptedBalance(null); // optional: clear any previous popup text
+          // Do not auto-toggle eye; user controls visibility via the eye button (frontend-only)
         } else {
+          setConfidentialAmount(null);
           alert("Decrypt failed - empty result");
         }
       } catch (parseErr: any) {
@@ -841,7 +1051,15 @@ export default function Home() {
   };
 
   return (
-    <main className="min-h-screen bg-[#1a1a1a] text-[#d4d4d4] font-['VT323'] selection:bg-gray-700 selection:text-white">
+    <>
+    {showIntro && (
+      <IntroScreen
+        onEnter={() => setShowIntro(false)}
+        lang={lang}
+        onChangeLang={setLang}
+      />
+    )}
+  <main className="min-h-screen pb-16 bg-[#1a1a1a] text-[#d4d4d4] font-['VT323'] selection:bg-gray-700 selection:text-white">
       <style jsx global>{"@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap');"}</style>
 
       <nav className="border-b-4 border-black bg-[#d4d4d4] sticky top-0 z-20 shadow-xl">
@@ -904,13 +1122,10 @@ export default function Home() {
               </p>
               <div className="flex items-center gap-4">
                 <span className="text-7xl font-bold text-white tracking-tighter font-mono">
-                  {showDecrypted ? realBalance : "****"}
+                  {showDecrypted ? (confidentialAmount ?? "Locked") : "****"}
                 </span>
                 <span className="text-2xl text-gray-400">LATTE</span>
               </div>
-              {decryptedBalance && (
-                <p className="mt-3 text-sm text-green-400 font-mono">{decryptedBalance}</p>
-              )}
             </div>
             <div className="flex flex-col gap-2">
               <button
@@ -987,7 +1202,7 @@ export default function Home() {
                 </div>
                 <div className="text-right">
                   <p className="text-2xl font-bold font-mono">
-                    {showDecrypted ? realBalance : "******"}
+                    {showDecrypted ? (confidentialAmount ?? "--") : "******"}
                   </p>
                 </div>
               </div>
@@ -1072,5 +1287,80 @@ export default function Home() {
         tx={alertState.tx}
       />
     </main>
+    {/* Footer ribbon / marquee (powered by logos) */}
+    <footer className="w-full fixed bottom-0 left-0 right-0 bg-black/90 text-white z-50">
+      <div className="max-w-6xl mx-auto px-4">
+        <div className="overflow-hidden">
+          <div className="marquee flex items-center py-3">
+            <div className="marquee-track flex gap-8 items-center">
+              {/* Group A */}
+              <div className="marquee-group flex gap-8 items-center">
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] uppercase tracking-wider font-['Press_Start_2P'] mr-2">Powered by</span>
+                  <img src="/inco.jpg" alt="Inco" className="h-6" />
+                  <span className="text-[10px] uppercase tracking-wider font-['Press_Start_2P']">Inco</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <img src="/arfdao.png" alt="ARFDAO" className="h-6" />
+                  <span className="text-[10px] uppercase tracking-wider font-['Press_Start_2P']">ΣARFDAO</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <img src="/solana.jpg" alt="Solana" className="h-6" />
+                  <span className="text-[10px] uppercase tracking-wider font-['Press_Start_2P']">Solana</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <img src="/helius.png" alt="Helius" className="h-6" />
+                  <span className="text-[10px] uppercase tracking-wider font-['Press_Start_2P']">Helius</span>
+                </div>
+              </div>
+
+              {/* Group B */}
+              <div className="marquee-group flex gap-8 items-center">
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] uppercase tracking-wider font-['Press_Start_2P'] mr-2">Powered by</span>
+                  <img src="/inco.jpg" alt="Inco" className="h-6" />
+                  <span className="text-[10px] uppercase tracking-wider font-['Press_Start_2P']">Inco</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <img src="/arfdao.png" alt="ARFDAO" className="h-6" />
+                  <span className="text-[10px] uppercase tracking-wider font-['Press_Start_2P']">ΣARFDAO</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <img src="/solana.jpg" alt="Solana" className="h-6" />
+                  <span className="text-[10px] uppercase tracking-wider font-['Press_Start_2P']">Solana</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <img src="/helius.png" alt="Helius" className="h-6" />
+                  <span className="text-[10px] uppercase tracking-wider font-['Press_Start_2P']">Helius</span>
+                </div>
+              </div>
+
+              {/* Group C */}
+              <div className="marquee-group flex gap-8 items-center">
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] uppercase tracking-wider font-['Press_Start_2P'] mr-2">Powered by</span>
+                  <img src="/inco.jpg" alt="Inco" className="h-6" />
+                  <span className="text-[10px] uppercase tracking-wider font-['Press_Start_2P']">Inco</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <img src="/arfdao.png" alt="ARFDAO" className="h-6" />
+                  <span className="text-[10px] uppercase tracking-wider font-['Press_Start_2P']">ΣARFDAO</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <img src="/solana.jpg" alt="Solana" className="h-6" />
+                  <span className="text-[10px] uppercase tracking-wider font-['Press_Start_2P']">Solana</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <img src="/helius.png" alt="Helius" className="h-6" />
+                  <span className="text-[10px] uppercase tracking-wider font-['Press_Start_2P']">Helius</span>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+    </footer>
+    </>
   );
 }
